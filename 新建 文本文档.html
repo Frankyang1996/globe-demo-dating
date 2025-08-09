@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interactive Globe</title>
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+let scene, camera, renderer, controls, globe, rotationSpeed = 0.001;
+const avatars = [
+  { name: 'Alice', img: 'https://i.pravatar.cc/40?img=1', lat: 40, lon: -74 },
+  { name: 'Bob', img: 'https://i.pravatar.cc/40?img=2', lat: 34, lon: 118 },
+  { name: 'Charlie', img: 'https://i.pravatar.cc/40?img=3', lat: 48, lon: 2 },
+  { name: 'Diana', img: 'https://i.pravatar.cc/40?img=4', lat: -33, lon: 151 },
+];
+
+init();
+animate();
+
+function init() {
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 5;
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // 地球
+  const globeGeometry = new THREE.SphereGeometry(1.5, 64, 64);
+  const globeMaterial = new THREE.MeshBasicMaterial({
+    map: new THREE.TextureLoader().load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg'),
+  });
+  globe = new THREE.Mesh(globeGeometry, globeMaterial);
+  scene.add(globe);
+
+  // 添加头像
+  avatars.forEach(a => addAvatar(a));
+
+  // 控制器
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableZoom = false;
+  controls.enablePan = false;
+  controls.rotateSpeed = 0.5;
+  controls.enableDamping = true;
+
+  window.addEventListener('resize', onWindowResize);
+
+  // 鼠标移入暂停
+  renderer.domElement.addEventListener('mouseenter', () => rotationSpeed = 0);
+  renderer.domElement.addEventListener('mouseleave', () => rotationSpeed = 0.001);
+}
+
+function addAvatar(a) {
+  const spriteMap = new THREE.TextureLoader().load(a.img);
+  const spriteMaterial = new THREE.SpriteMaterial({ map: spriteMap });
+  const sprite = new THREE.Sprite(spriteMaterial);
+  sprite.scale.set(0.3, 0.3, 1);
+
+  const phi = (90 - a.lat) * (Math.PI / 180);
+  const theta = (a.lon + 180) * (Math.PI / 180);
+  const radius = 1.5;
+
+  sprite.position.x = radius * Math.sin(phi) * Math.cos(theta);
+  sprite.position.y = radius * Math.cos(phi);
+  sprite.position.z = radius * Math.sin(phi) * Math.sin(theta);
+
+  scene.add(sprite);
+}
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  globe.rotation.y += rotationSpeed;
+  controls.update();
+  renderer.render(scene, camera);
+}
+</script>
+</body>
+</html>
